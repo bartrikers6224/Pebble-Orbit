@@ -25,7 +25,7 @@ Then start Orbit from **Apps → Watchfaces**.
 
 **Update every** — 1 second, 10 seconds, 30 seconds, or Balanced. Balanced uses a 1-second ring when the backlight is on, and for a few seconds after you flick your wrist to look, then updates every 10 seconds to save battery.
 
-**Sleep when idle** — blacks the screen while charging, or after about five minutes with no motion, so a frozen time is not mistaken for the current time. Unplugging wakes it. Shake, tap, or look at the watch to wake after idle sleep. A button press that turns the light on also wakes it.
+**Sleep when idle** — blacks the screen while charging, or after about five minutes with no motion, so a frozen time is not mistaken for the current time. Unplugging wakes it. Shake or tap to wake after idle sleep.
 
 ## Looks
 
