@@ -3,7 +3,7 @@
 #define SETTINGS_KEY 1
 #define STILL_MINUTES_TO_SLEEP 5
 #define STILL_DELTA_MG 180
-#define SECONDS_INTERVAL_ADAPTIVE 0
+#define SECONDS_INTERVAL_BALANCED 0
 #define FLICK_LIVE_SECONDS 10
 #define FACE_REF_PX 260
 #define RING_PAD_PX 8
@@ -47,11 +47,11 @@ static void prv_apply_power_mode(void);
 static void tick_handler(struct tm *tick_time, TimeUnits units_changed);
 static int prv_tuple_int(const Tuple *tuple);
 
-static bool prv_is_adaptive(void) {
-  return s_settings.SecondsInterval == SECONDS_INTERVAL_ADAPTIVE;
+static bool prv_is_balanced(void) {
+  return s_settings.SecondsInterval == SECONDS_INTERVAL_BALANCED;
 }
 
-static bool prv_adaptive_live(void) {
+static bool prv_balanced_live(void) {
   if (s_backlight_on) {
     return true;
   }
@@ -59,7 +59,7 @@ static bool prv_adaptive_live(void) {
 }
 
 static uint8_t prv_sanitize_interval(int value) {
-  if (value == SECONDS_INTERVAL_ADAPTIVE || value == 1 || value == 10 || value == 30) {
+  if (value == SECONDS_INTERVAL_BALANCED || value == 1 || value == 10 || value == 30) {
     return (uint8_t)value;
   }
   return 10;
@@ -75,8 +75,8 @@ static uint8_t prv_parse_interval_tuple(const Tuple *tuple) {
       return 10;
     }
     const uint8_t first = tuple->value->uint8;
-    if (first == 'a' || first == 'A') {
-      return SECONDS_INTERVAL_ADAPTIVE;
+    if (first == 'a' || first == 'A' || first == 'b' || first == 'B') {
+      return SECONDS_INTERVAL_BALANCED;
     }
     if (first < '0' || first > '9') {
       return 10;
@@ -98,8 +98,8 @@ static int32_t prv_progress_angle(int elapsed, int period) {
 }
 
 static uint8_t prv_seconds_step(void) {
-  if (prv_is_adaptive()) {
-    return prv_adaptive_live() ? 1 : 10;
+  if (prv_is_balanced()) {
+    return prv_balanced_live() ? 1 : 10;
   }
   const uint8_t step = s_settings.SecondsInterval;
   if (step == 1 || step == 10 || step == 30) {
@@ -422,7 +422,7 @@ static void prv_note_flick(void) {
 static void prv_try_wake_from_user(void) {
   s_still_minutes = 0;
   s_have_accel = false;
-  if (prv_is_adaptive()) {
+  if (prv_is_balanced()) {
     prv_note_flick();
   }
   if (s_settings.BatterySave && s_sleeping && !prv_is_plugged()) {
@@ -438,7 +438,7 @@ static void prv_tap_handler(AccelAxisType axis, int32_t direction) {
   if (was_sleeping) {
     return;
   }
-  if (prv_is_adaptive() && !s_sleeping) {
+  if (prv_is_balanced() && !s_sleeping) {
     prv_schedule_seconds_timer();
     prv_mark_dirty();
   }
@@ -457,7 +457,7 @@ static void prv_click_config_provider(void *context) {
 
 static void prv_backlight_handler(bool on) {
   s_backlight_on = on;
-  if (!prv_is_adaptive() || s_sleeping) {
+  if (!prv_is_balanced() || s_sleeping) {
     return;
   }
   prv_schedule_seconds_timer();
@@ -476,9 +476,9 @@ static void prv_battery_handler(BatteryChargeState charge) {
 }
 
 static void prv_sync_event_services(void) {
-  const bool need_tap = s_settings.BatterySave || prv_is_adaptive();
+  const bool need_tap = s_settings.BatterySave || prv_is_balanced();
   const bool need_battery = s_settings.BatterySave;
-  const bool need_backlight = prv_is_adaptive();
+  const bool need_backlight = prv_is_balanced();
 
   if (need_tap && !s_tap_subscribed) {
     accel_tap_service_subscribe(prv_tap_handler);
