@@ -419,25 +419,40 @@ static void prv_note_flick(void) {
   s_flick_until = time(NULL) + FLICK_LIVE_SECONDS;
 }
 
-static void prv_tap_handler(AccelAxisType axis, int32_t direction) {
-  (void)axis;
-  (void)direction;
+static void prv_try_wake_from_user(void) {
   s_still_minutes = 0;
   s_have_accel = false;
-
   if (prv_is_adaptive()) {
     prv_note_flick();
   }
-
   if (s_settings.BatterySave && s_sleeping && !prv_is_plugged()) {
     prv_exit_sleep();
+  }
+}
+
+static void prv_tap_handler(AccelAxisType axis, int32_t direction) {
+  (void)axis;
+  (void)direction;
+  const bool was_sleeping = s_sleeping;
+  prv_try_wake_from_user();
+  if (was_sleeping) {
     return;
   }
-
   if (prv_is_adaptive() && !s_sleeping) {
     prv_schedule_seconds_timer();
     prv_mark_dirty();
   }
+}
+
+static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context) {
+  (void)recognizer;
+  (void)context;
+  prv_try_wake_from_user();
+}
+
+static void prv_click_config_provider(void *context) {
+  (void)context;
+  window_single_click_subscribe(BUTTON_ID_BACK, prv_back_click_handler);
 }
 
 static void prv_backlight_handler(bool on) {
@@ -611,6 +626,7 @@ static void init(void) {
     .load = window_load,
     .unload = window_unload
   });
+  window_set_click_config_provider(s_window, prv_click_config_provider);
   window_stack_push(s_window, true);
 
   app_message_register_inbox_received(prv_inbox_received);

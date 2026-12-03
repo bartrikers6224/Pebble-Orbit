@@ -25,7 +25,7 @@ Then start Orbit from **Apps → Watchfaces**.
 
 **Update every** — 1 second, 10 seconds, 30 seconds, or Adaptive. Adaptive runs every second while the backlight is on, and for a few seconds after you flick your wrist to look. The rest of the time it updates every 10 seconds, which uses less battery.
 
-**Sleep when idle** — blacks the screen while charging, or after about five minutes with no motion, so a frozen time is not mistaken for the current time. Unplugging wakes it. Shake or tap to wake after idle sleep.
+**Sleep when idle** — blacks the screen while charging, or after about five minutes with no motion, so a frozen time is not mistaken for the current time. Unplugging wakes it. Shake, tap, or press the left (Back) button to wake after idle sleep.
 
 ## Looks
 
