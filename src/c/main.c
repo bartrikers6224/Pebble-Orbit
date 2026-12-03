@@ -34,6 +34,7 @@ static bool s_ticking;
 static bool s_tap_subscribed;
 static bool s_battery_subscribed;
 static bool s_backlight_subscribed;
+static bool s_focus_subscribed;
 static bool s_backlight_on;
 static time_t s_flick_until;
 static uint8_t s_still_minutes;
@@ -457,11 +458,20 @@ static void prv_click_config_provider(void *context) {
 
 static void prv_backlight_handler(bool on) {
   s_backlight_on = on;
+  if (on) {
+    prv_try_wake_from_user();
+  }
   if (!prv_is_balanced() || s_sleeping) {
     return;
   }
   prv_schedule_seconds_timer();
   prv_mark_dirty();
+}
+
+static void prv_focus_handler(bool in_focus) {
+  if (in_focus) {
+    prv_try_wake_from_user();
+  }
 }
 
 static void prv_battery_handler(BatteryChargeState charge) {
@@ -478,7 +488,8 @@ static void prv_battery_handler(BatteryChargeState charge) {
 static void prv_sync_event_services(void) {
   const bool need_tap = s_settings.BatterySave || prv_is_balanced();
   const bool need_battery = s_settings.BatterySave;
-  const bool need_backlight = prv_is_balanced();
+  const bool need_backlight = s_settings.BatterySave || prv_is_balanced();
+  const bool need_focus = s_settings.BatterySave;
 
   if (need_tap && !s_tap_subscribed) {
     accel_tap_service_subscribe(prv_tap_handler);
@@ -500,11 +511,22 @@ static void prv_sync_event_services(void) {
     backlight_service_subscribe(prv_backlight_handler);
     s_backlight_subscribed = true;
     s_backlight_on = light_is_on();
+    if (s_backlight_on) {
+      prv_try_wake_from_user();
+    }
   } else if (!need_backlight && s_backlight_subscribed) {
     backlight_service_unsubscribe();
     s_backlight_subscribed = false;
     s_backlight_on = false;
     s_flick_until = 0;
+  }
+
+  if (need_focus && !s_focus_subscribed) {
+    app_focus_service_subscribe(prv_focus_handler);
+    s_focus_subscribed = true;
+  } else if (!need_focus && s_focus_subscribed) {
+    app_focus_service_unsubscribe();
+    s_focus_subscribed = false;
   }
 }
 
@@ -649,6 +671,10 @@ static void deinit(void) {
   if (s_backlight_subscribed) {
     backlight_service_unsubscribe();
     s_backlight_subscribed = false;
+  }
+  if (s_focus_subscribed) {
+    app_focus_service_unsubscribe();
+    s_focus_subscribed = false;
   }
   app_message_deregister_callbacks();
   window_destroy(s_window);
